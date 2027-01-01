@@ -15,7 +15,7 @@ public class Arena extends Application {
         });
 
         root.getChildren().add(loginView);
-        stage.setScene(new Scene(root, 800, 520));
+        stage.setScene(new Scene(root, 820, 620));
         stage.setTitle("DU Arena");
         stage.show();
     }
