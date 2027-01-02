@@ -1,5 +1,7 @@
 package duarena.ui;
 
+import duarena.model.User;
+import duarena.service.AuthService;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -7,10 +9,20 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 
+import java.util.function.Consumer;
+
 public class LoginView extends StackPane {
     private boolean registerMode = false;
 
     public LoginView(Runnable onLoginSuccess) {
+        this(user -> onLoginSuccess.run());
+    }
+
+    public LoginView(Consumer<User> onLoginSuccess) {
+        this(onLoginSuccess, new AuthService());
+    }
+
+    public LoginView(Consumer<User> onLoginSuccess, AuthService authService) {
         setStyle("-fx-background-color: #120e36;");
         String inputStyle = "-fx-background-color: #1c1654; -fx-text-fill: white; -fx-prompt-text-fill: #a59ec9; -fx-border-color: #493f8a; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 10 12; -fx-font-size: 13px;";
         String passInputStyle = inputStyle + " -fx-padding: 10 38 10 12;";
@@ -74,6 +86,7 @@ public class LoginView extends StackPane {
         submitBtn.setStyle("-fx-background-color: #bd3a33; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 6; -fx-padding: 10 26; -fx-cursor: hand;");
 
         Label statusLabel = new Label();
+        statusLabel.setWrapText(true);
         statusLabel.setStyle("-fx-text-fill: #ff8a80; -fx-font-size: 12px;");
 
         Hyperlink toggleLink = new Hyperlink("Don't have an Account? Sign Up");
@@ -82,7 +95,7 @@ public class LoginView extends StackPane {
         Button guestBtn = new Button("Continue as Guest");
         guestBtn.setMaxWidth(Double.MAX_VALUE);
         guestBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: #e2def5; -fx-border-color: #493f8a; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 9 12; -fx-font-size: 13px; -fx-cursor: hand;");
-        guestBtn.setOnAction(e -> onLoginSuccess.run());
+        guestBtn.setOnAction(e -> onLoginSuccess.accept(null));
 
         toggleLink.setOnAction(e -> {
             registerMode = !registerMode;
@@ -97,20 +110,17 @@ public class LoginView extends StackPane {
         });
 
         submitBtn.setOnAction(e -> {
-            if (idField.getText().isBlank() || passField.getText().isBlank()) {
-                statusLabel.setText("Email and password are required.");
+            AuthService.AuthResult result = registerMode
+                    ? authService.register(idField.getText(), nameField.getText(), deptField.getText(), passField.getText())
+                    : authService.login(idField.getText(), passField.getText());
+
+            if (!result.success()) {
+                statusLabel.setText(result.message());
                 return;
             }
-            if (registerMode && nameField.getText().isBlank()) {
-                statusLabel.setText("Name is required.");
-                return;
-            }
-            if (registerMode && deptField.getText().isBlank()) {
-                statusLabel.setText("Department is required.");
-                return;
-            }
+
             statusLabel.setText("");
-            onLoginSuccess.run();
+            onLoginSuccess.accept(result.user());
         });
 
         VBox rightPane = new VBox(14, heading, idField, nameField, deptField, passBox, submitBtn, statusLabel, toggleLink, guestBtn);
